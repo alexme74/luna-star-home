@@ -563,7 +563,7 @@ function update(dt){
  if(moving){walk+=dt*12;if(!py&&!inShip()&&Math.random()<dt*6)burst(px-facing*4,1,'#dddff6',1)}else walk=0;
  let dest=inShip()?clamp(px,-max(0,187-W/2+8),max(0,187-W/2+8)):px;
  cam+=(dest-cam)*(1-Math.exp(-dt*8));
- if(abs(dest-cam)<.04)cam=dest;movePets(dt);
+ if(abs(dest-cam)<.04)cam=dest;movePets(dt,old);
  shot=max(0,shot-dt);damage=max(0,damage-dt);
  if(game.mode){
  add('energy',(!moving&&!shot&&!py?2.9:py?-.1:-.36)*dt);let m=(inShip()?.34:1)*(moving?1.25:1);
@@ -615,9 +615,10 @@ function draw(){
  }else{
  cabin(cx,home());home().pets.forEach((id,i)=>casualPet(cx+petX(i),Y-round(abs(sin(t*4+i))*.9),id,cos(game.elapsed*.85+i*5)>0?1:-1))
  }
- if(!inShip())outsidePets(cx);let x=cx+round(px);
+ let x=cx+round(px);
  O(x,Y+1,max(5,13-py*.15),2,'#1921406e');
  if(inShip())indoors(x,Y-py,game.hero,facing,walk,py);else if(damage<=0||floor(damage*10)%2===0)astronaut(x,Y-py,game.hero,facing,walk,py,shot>0?1-shot/.32:-1,game.sword);
+ if(!inShip())outsidePets(cx);
  for(let f of foes){if(f.hit>0&&floor(f.hit*20)%2)continue;ufo(cx+f.x,Y-f.y,.77,true);for(let i=0;i<f.life;i++)R(cx+f.x-6+i*7,Y-f.y-18,6,2,'#ff5468')}
  for(let d of dust)R(cx+d.x,Y-d.y,2,2,d.col);
  if(damage>1.35)R(0,0,W,H,'#ff4c6035');
@@ -731,7 +732,7 @@ function petGap(i){return 27+i*23}
 function crewPositions(){
  game.heading=game.heading===-1?-1:1;
  if(!inShip())facing=game.heading;
- followers=crew().pets.map((id,i)=>({id,x:px-game.heading*petGap(i),lag:0,y:0,dir:game.heading,step:0}))
+ followers=crew().pets.map((id,i)=>({id,x:px-game.heading*petGap(i),vx:0,y:0,depth:0,dir:game.heading,step:0}))
 }
 function restoreTrip(){
  if(!game.seen&&!game.ships[0].pets.length)game.ships[0].pets.push(0);
@@ -739,18 +740,37 @@ function restoreTrip(){
  game.ship=inShip()?game.inside:(game.ship??0);game.at=game.ships[game.ship].at;game.seen??=[0];game.visits??=0;
  flight=null;$('#travel').hidden=true;$('#ui').hidden=false;crewPositions();resize()
 }
-function movePets(dt){
- if(inShip())return;
+function movePets(dt,oldX){
+ if(inShip()||dt<=0)return;
+ const heroSpeed=(px-oldX)/dt,steps=ceil(dt*120),h=dt/steps;
+ const response=1-Math.exp(-h*29);
  followers.forEach((g,i)=>{
- // Mirror the formation on the first frame of a turn. A sword swing only changes the hero's facing.
- g.dir=game.heading;
- g.lag+=((moving?4+i:0)-g.lag)*(1-Math.exp(-dt*8));
- g.x=px-g.dir*(petGap(i)+g.lag);
- g.step=moving&&!py?t*14-i*1.35:0;
- g.y+=((py*.71)+abs(sin(g.step))*1.4-g.y)*min(1,dt*10)
+ // Move the destination on turns, keeping each pet's position and momentum.
+ const offset=game.heading*petGap(i);
+ for(let n=0;n<steps;n++){
+   const gap=oldX+heroSpeed*n*h-offset-g.x;
+   const run=clamp(.65*heroSpeed+clamp(9*gap,-155,155),-160,160);
+   g.vx+=(run-g.vx)*response;
+   g.x+=g.vx*h;
+ }
+ const speed=abs(g.vx);
+ if(speed>6)g.dir=Math.sign(g.vx);
+ else if(abs(px-offset-g.x)<1)g.dir=game.heading;
+ if(speed>2&&!py)g.step+=min(22,5+.115*speed)*dt;
+ else g.step=0;
+ // Take the foreground path past the boots, with a separate lane for each pet.
+ const pass=max(0,1-((g.x-px)/petGap(i))**2);
+ g.depth=(6+2*i)*pass*pass;
+ g.y+=((py*.71)+abs(sin(g.step))*1.4-g.y)*(1-Math.exp(-dt*11))
  })
 }
-function outsidePets(cx){for(let g of followers){O(cx+g.x,Y+1,8,1,'#17162970');pet(cx+g.x,Y-g.y,g.id,g.dir,g.step)}}
+function outsidePets(cx){
+ for(const g of followers){
+  const groundY=Y+round(g.depth);
+  O(cx+g.x,groundY+1,8,1,'#17162970');
+  pet(cx+g.x,groundY-g.y,g.id,g.dir,g.step)
+ }
+}
 function indoors(x,y,s,dir,step,jump){
  let a=accents[s.suit],hair=hairs[s.hair],skin=skins[s.skin],k=round(sin(step)*2);
  at(x,y,()=>{
@@ -959,7 +979,7 @@ for(let el of document.querySelectorAll('[data-key]')){
 world.onpointerdown=e=>{
  if(menu||flight)return;e.preventDefault();playing=true;
  let x=cam+(e.clientX/innerWidth-.5)*W,y=Y-e.clientY/innerHeight*H;
- if(!inShip()){let buddy=followers.find(p=>abs(x-p.x)<10&&abs(y-p.y-11)<12);if(buddy){use({type:'pet',id:buddy.id,x:buddy.x});return}}
+ if(!inShip()){let buddy=followers.find(p=>abs(x-p.x)<10&&abs(y+p.depth-p.y-11)<12);if(buddy){use({type:'pet',id:buddy.id,x:buddy.x});return}}
  let f=foes.find(f=>abs(x-f.x)<26&&abs(y-f.y)<23);if(f){swing();return}
  let n=interactables().filter(n=>abs(n.x-x)<(n.type==='enter'?36:n.type==='item'?19:15)&&y<n.h+6&&y>-8).sort((a,b)=>abs(a.x-x)-abs(b.x-x))[0];
  if(n){if(abs(px-n.x)<=n.range)use(n);else target=n}
