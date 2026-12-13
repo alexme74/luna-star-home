@@ -129,7 +129,25 @@ input{background:#0d1731;border:2px solid #495c90;border-radius:4px;padding:7px;
 <div id="modal" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="title"><header class="flex space heading"><h2 id="title"></h2><button class="btn" id="close" data-act="close" aria-label="Закрыть">×</button></header><div id="tabs" hidden></div><div id="content"></div></section></div>
 <script>
 'use strict';
-const $=s=>document.querySelector(s),world=$('#world'),ctx=world.getContext('2d',{alpha:false});
+const $=s=>document.querySelector(s),world=$('#world'),stage=world.getContext('2d',{alpha:false});
+const layer=document.createElement('canvas'),ctx=layer.getContext('2d');
+const actorSheet=document.createElement('canvas');actorSheet.width=104;actorSheet.height=84;
+const actorPen=actorSheet.getContext('2d');actorPen.imageSmoothingEnabled=false;
+let scaleX=1,scaleY=1,displayDpr=1;
+function setDisplay(){
+ displayDpr=window.devicePixelRatio||1;
+ world.width=round(innerWidth*displayDpr);world.height=round(innerHeight*displayDpr);
+ scaleX=world.width/W;scaleY=world.height/H;stage.imageSmoothingEnabled=false
+}
+function present(){stage.drawImage(layer,0,0,world.width,world.height)}
+// A constant sampling grid keeps sprite outlines identical at every position.
+function actorAt(x,y,paint){
+ actorPen.clearRect(0,0,104,84);
+ const prev=c;c=actorPen;paint(52,56);c=prev;
+ // Preserve an odd denominator in each scale ratio to keep samples off pixel boundaries.
+ const w=8*round(13*scaleX),h=4*round(21*scaleY);
+ stage.drawImage(actorSheet,round(x*scaleX-w/2),round(y*scaleY-h*2/3),w,h)
+}
 const PI=Math.PI,TAU=PI*2,{sin,cos,abs,floor,ceil,round,max,min,sqrt,pow}=Math,clamp=(x,a,b)=>max(a,min(x,b)),rand=(seed=3)=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
 let c=ctx,W,H,Y,sky,earth,ground,far,near,stars=[],cam=0,t=0,view=1,startSpan=125;
 const ink='#080e28',cloud='#f4f7ff',navy='#1f2e54';
@@ -208,7 +226,7 @@ function resize(){
  let ww=innerWidth,hh=innerHeight,portrait=ww/hh<.92;
  H=portrait?clamp(round(430*hh/ww*.56),330,495):clamp(round(hh/2.8),272,336);
  W=round(ww*H/hh);if(W<215){W=215;H=round(hh*W/ww)}
- world.width=W;world.height=H;ctx.imageSmoothingEnabled=false;Y=round(H*(portrait?min(.59,1-239/hh):hh<550?.64:.695));
+ layer.width=W;layer.height=H;ctx.imageSmoothingEnabled=false;setDisplay();Y=round(H*(portrait?min(.59,1-239/hh):hh<550?.64:.695));
  startSpan=round(clamp(W*.264,65,181));
  sky=surface(W,Y,makeSky);let rad=round(min(W*.102,H*.112));earth=surface(rad*2+1,rad*2+1,makeEarth);
  far=surface(1050,round(H*.234),(w,h)=>mountains(w,h,26+here()*17,['#33365e','#44497a','#555c8e','#7175a2']));
@@ -290,17 +308,16 @@ function rocket(x,y,f,preview=false){
 function astronaut(x,y,s,face=1,step=0,jump=0,attack=-1,showSword=false){
  let a=accents[s.suit],hair=hairs[s.hair],skin=skins[s.skin],woman=s.sex===1;
  at(x,y,()=>{
- let leg=jump?2:round(sin(step)*2),bounce=step&&abs(leg)>1?1:0;
+ let leg=jump?2:round(sin(step)*2);
  for(let i of [-1,1]){
  let j=leg*i,b=jump?i*2:j>0?1:0;
  at(i*4+j,-b,()=>{metalC(-3,-9,6,8,1);R(-2,-5,4,2,a);C(-3,-3,7,4,ink,1);R(-2,-2,5,2,'#b2c2d9');R(-2,-2,3,1,cloud)})}
- at(0,-bounce,()=>{
+ at(0,0,()=>{
  C(-12,-16,9,11,ink);C(-11,-15,6,9,'#7286ad');R(-11,-13,3,5,'#bacce1');
  metalC(-7,-17,15,13,2);R(-6,-7,13,2,'#34476b');R(-1,-7,4,2,'#91a1b6');R(-4,-13,10,4,'#54668a');R(-3,-12,4,2,'#60e1f8');R(3,-12,2,2,a);
  function arm(k){at(k*8,-13+round(leg*k*.5),()=>{metalC(-3,-1,6,9,1);R(-2,0,4,2,a);R(-2,5,4,2,navy);C(-2,6,5,4,ink,1);R(-1,6,3,2,'#b2bfd9')})}
  arm(-1);arm(1);
- let j=jump?0:round(sin(t*2)*.48+.22);
- at(0,j,()=>{
+ at(0,0,()=>{
  C(-12,-35,25,22,ink,6);C(-13,-32,27,17,ink,4);C(-11,-34,23,20,'#859ac0',5);C(-12,-31,25,15,'#bbcde2',4);C(-11,-34,21,18,cloud,5);R(-6,-34,13,2,'#fff');R(-3,-34,5,2,a);
  C(-10,-31,22,16,'#3d5c80',5);C(-9,-30,21,15,ink,4);C(-8,-29,19,13,'#20507c',4);C(-7,-28,17,12,'#1a2e53',3);
  C(-6,-28,15,12,tint(hair,.69),3);if(woman){C(-7,-25,4,10,hair,1);R(8,-22,2,5,hair)}
@@ -561,8 +578,13 @@ function update(dt){
  if(!inShip()&&abs(px)===limit&&moving)toast('Край сектора. К ракетам можно вернуться через мастерскую');
  if(py>0||vy>0){vy-=dt*(inShip()?195:worlds[here()][2]);py+=vy*dt;if(py<=0){py=vy=0;burst(px,1,'#d8d7ef',5)}}
  if(moving){walk+=dt*12;if(!py&&!inShip()&&Math.random()<dt*6)burst(px-facing*4,1,'#dddff6',1)}else walk=0;
- let dest=inShip()?clamp(px,-max(0,187-W/2+8),max(0,187-W/2+8)):px;
- cam+=(dest-cam)*(1-Math.exp(-dt*8));
+ const cameraLimit=inShip()?max(0,195-W/2):1600;
+ const dest=clamp(px,-cameraLimit,cameraLimit),prior=clamp(old,-cameraLimit,cameraLimit);
+ // Integrate the moving target over the full frame, including variable frame times.
+ if(dt>0){
+  const decay=Math.exp(-8*dt);
+  cam=dest+(cam-prior)*decay-(dest-prior)*(1-decay)/(8*dt)
+ }
  if(abs(dest-cam)<.04)cam=dest;movePets(dt,old);
  shot=max(0,shot-dt);damage=max(0,damage-dt);
  if(game.mode){
@@ -590,7 +612,8 @@ function update(dt){
  autoSave+=dt;if(autoSave>4){save();autoSave=0}hud()
 }
 function draw(){
- if(flight){flightScene();return}
+ if(displayDpr!==(window.devicePixelRatio||1))setDisplay();
+ if(flight){flightScene();present();return}
  background();
  let cx=round(W/2-cam);
  if(!inShip()){
@@ -615,13 +638,21 @@ function draw(){
  }else{
  cabin(cx,home());home().pets.forEach((id,i)=>casualPet(cx+petX(i),Y-round(abs(sin(t*4+i))*.9),id,cos(game.elapsed*.85+i*5)>0?1:-1))
  }
- let x=cx+round(px);
- O(x,Y+1,max(5,13-py*.15),2,'#1921406e');
- if(inShip())indoors(x,Y-py,game.hero,facing,walk,py);else if(damage<=0||floor(damage*10)%2===0)astronaut(x,Y-py,game.hero,facing,walk,py,shot>0?1-shot/.32:-1,game.sword);
- if(!inShip())outsidePets(cx);
+ const heroX=W/2+(px-cam);
+ present();
+ actorAt(heroX,Y+1,(x,y)=>O(x,y,max(5,13-py*.15),2,'#1921406e'));
+ actorAt(heroX,Y-py,(x,y)=>{
+   if(inShip())indoors(x,y,game.hero,facing,walk,py);
+   else astronaut(x,y,game.hero,facing,walk,py,shot>0?1-shot/.32:-1,game.sword)
+ });
+ if(!inShip())outsidePets(W/2-cam);
+ if(foes.length||dust.length||damage>1.35){
+ ctx.clearRect(0,0,W,H);
  for(let f of foes){if(f.hit>0&&floor(f.hit*20)%2)continue;ufo(cx+f.x,Y-f.y,.77,true);for(let i=0;i<f.life;i++)R(cx+f.x-6+i*7,Y-f.y-18,6,2,'#ff5468')}
  for(let d of dust)R(cx+d.x,Y-d.y,2,2,d.col);
  if(damage>1.35)R(0,0,W,H,'#ff4c6035');
+ present()
+ }
  prompt()
 }
 
@@ -766,18 +797,17 @@ function movePets(dt,oldX){
 }
 function outsidePets(cx){
  for(const g of followers){
-  const groundY=Y+round(g.depth);
-  O(cx+g.x,groundY+1,8,1,'#17162970');
-  pet(cx+g.x,groundY-g.y,g.id,g.dir,g.step)
+  actorAt(cx+g.x,Y+g.depth+1,(x,y)=>O(x,y,8,1,'#17162970'));
+  actorAt(cx+g.x,Y+g.depth-g.y,(x,y)=>pet(x,y,g.id,g.dir,g.step))
  }
 }
 function indoors(x,y,s,dir,step,jump){
- let a=accents[s.suit],hair=hairs[s.hair],skin=skins[s.skin],k=round(sin(step)*2);
+ let a=accents[s.suit],hair=hairs[s.hair],skin=skins[s.skin],k=jump?2:round(sin(step)*2);
  at(x,y,()=>{
  for(let i of [-1,1])at(4*i+k*i,jump?1.5*i:0,()=>{C(-3,-10,6,10,ink,1);R(-2,-8,4,6,'#526190');R(-2,-6,3,4,'#32466d');R(-2,-2,6,3,ink);R(-1,-2,5,1,cloud)});
  C(-7,-17,15,12,ink);C(-6,-16,13,10,tint(a,.66));R(-5,-15,9,8,a);R(0,-15,2,8,tint(a,1.4));R(2,-13,3,2,cloud);
  for(let i of [-1,1])at(7*i,-14-i*k*.45,()=>{C(-2,-1,5,10,ink,1);R(-1,0,3,5,a);R(-1,5,3,3,skin)});
- at(0,jump?0:round(sin(t*2)*.65),()=>{
+ at(0,0,()=>{
  let long=s.style===1,bald=s.style===3;
  C(-8,-32,17,17,ink,3);C(-7,-31,15,15,bald?skin:hair,3);
  if(!bald&&(long||s.sex)){C(-10,-27,6,long?16:11,ink,1);R(-9,-26,4,long?14:9,hair);C(5,-25,5,long?14:9,ink,1);R(6,-24,3,long?12:6,hair)}
