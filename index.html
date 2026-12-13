@@ -31,7 +31,7 @@ kbd{font:inherit}.tile.work{background:linear-gradient(#544064,#392844);border-c
 #hint{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;font-size:16px;white-space:nowrap;text-shadow:1px 2px #101329,0 0 4px #070920}
 #hint span{display:flex;align-items:center;gap:7px}
 .key{display:inline-flex;justify-content:center;padding:4px 6px;min-width:25px;background:#19233c;border:1px solid #92a4d6;box-shadow:0 2px 0 #070a1a,0 0 0 1px #0c1022;font-size:14px;border-radius:3px}
-#promptWrap{position:absolute;pointer-events:none;transform:translate(-50%,-100%);z-index:2}
+#promptWrap{position:absolute;pointer-events:none;z-index:2}
 #prompt{pointer-events:auto;background:#080f29ee;border:2px solid #a2b6e2;border-radius:4px;color:white;box-shadow:0 0 0 2px #080f24,0 3px #0a1027;padding:7px 10px;white-space:nowrap;font-size:16px;gap:8px}
 #prompt:after{content:'';position:absolute;bottom:-7px;left:calc(50% - 5px);border:solid #b8caf1;border-width:0 2px 2px 0;transform:rotate(45deg);background:#080f29;width:9px;height:9px}
 #prompt .key{color:#131b38;background:#fddea1;box-shadow:0 2px #c98546;border:none}
@@ -58,7 +58,7 @@ input{background:#0d1731;border:2px solid #495c90;border-radius:4px;padding:7px;
 @media(min-width:1130px){#hint{bottom:13px;display:grid;gap:7px;left:50%;font-size:16px}#hint span{justify-content:flex-start}#hint span .key:first-child:last-of-type{min-width:62px}}
 @media(max-width:1129px){#hint{background:#0c112bd9;border:1px solid #5f729b;padding:6px 10px;border-radius:4px} .stats{min-width:344px;gap:10px 16px;padding:13px}.tile{width:84px;height:92px}.tile canvas{max-width:48px}.stathead{font-size:16px}}
 @media(max-width:800px),(max-height:565px){:root{--pad:12px}#top .plate{padding:0 8px;gap:7px;min-height:40px;font-size:16px}.group,#belt{gap:9px}.smallBtn{width:40px}.stats{min-width:282px;padding:10px;gap:9px 12px}.stathead,.tile,.val{font-size:14px}.stathead{gap:4px}.stathead canvas{width:18px!important;height:18px!important}.tile{width:70px;height:76px;gap:4px;padding:6px 2px}.tile canvas{max-width:40px}.tile kbd{font-size:12px;top:3px;left:3px}.bar{height:7px;margin:4px 0 0}.plate canvas{max-width:24px}#belt .tile canvas{max-width:40px}#hint{bottom:calc(100% + 12px);font-size:14px}.pad{width:45px;height:45px;min-height:42px}#touch{bottom:98px}}
-@media(pointer:coarse),(max-width:660px){#hint,.tile kbd,#prompt .key{display:none}#touch{display:flex}}
+@media(pointer:coarse),(max-width:660px){#hint,.tile kbd{display:none}#touch{display:flex}}
 @media(max-width:660px){.time,.day .separator,#mode span{display:none}#top .plate{gap:5px;font-size:14px;min-height:37px;padding:0 6px}.smallBtn{width:35px}.group{gap:8px}#top canvas{max-width:19px}#stores .separator{margin:0}.stats{width:100%;gap:7px 13px;min-width:0;padding:8px 12px}#bottom{flex-direction:column;gap:12px}#belt{width:100%;justify-content:center}#belt .tile{flex:1;height:67px;max-width:114px}#belt .tile canvas{max-width:36px}#touch{bottom:181px}.pad{width:52px;height:52px}.split{grid-template-columns:1fr;gap:12px}.preview{min-height:0;max-height:155px}.preview canvas{height:145px;width:auto!important;max-width:100%;object-fit:contain}.tab{font-size:14px;padding:10px 3px}.tab canvas{display:none}.btn{font-size:16px}.heading{padding:10px 12px}h2{font-size:20px}#content{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row{gap:10px}#tabs{padding:0}.cost{font-size:14px}#toast{top:56px;font-size:16px}}
 @media(max-width:375px){.day span:first-of-type{font-size:0}.day span b{font-size:16px}#top .plate{padding:0 4px}#mode:after{display:none}#top .group{gap:6px}}
 @media(max-height:560px) and (orientation:landscape){#hint{display:none}#touch{bottom:87px}.pad{width:43px;height:43px;min-height:40px}.tile{height:64px}.tile canvas{max-width:32px!important}.stats{padding:7px;gap:6px 12px}.stathead canvas{width:16px!important;height:16px!important}#top .plate{min-height:34px}.heading{padding:8px 15px}.tab{padding:7px 6px}#toast{top:44px}}
@@ -102,6 +102,12 @@ input{background:#0d1731;border:2px solid #495c90;border-radius:4px;padding:7px;
 @media(max-width:660px){.planets{grid-template-columns:1fr 1fr;gap:9px}.planetTile{padding:8px 5px}.planetTile small{font-size:13px;min-height:0}.planetTile canvas{width:48px!important}}
 @media(max-height:520px){#where{position:relative;left:auto;top:auto;transform:none}#where canvas{display:none}#mode:after{display:none}.planetTile canvas{width:37px!important}}
 @media(max-height:520px) and (max-width:480px){#where{position:absolute;top:42px;left:50%;transform:translateX(-50%)}}
+/* A solid 5 by 7 pixel letter keeps all three strokes readable at any zoom. */
+.actionLetter{display:block;flex:none;width:10px;height:14px;line-height:0;font-size:0;text-shadow:none;background:currentColor;clip-path:polygon(0 0,100% 0,100% 14.2857%,20% 14.2857%,20% 42.8571%,80% 42.8571%,80% 57.1429%,20% 57.1429%,20% 85.7143%,100% 85.7143%,100% 100%,0 100%)}
+#prompt .key{display:inline-grid;place-items:center;flex:none;width:26px;height:24px;margin:0 1px 2px 0;padding:0;color:#101832;text-shadow:none}
+#prompt{line-height:20px;padding:6px 10px}
+#touch .actionLetter{width:15px;height:21px}
+@media(max-width:660px),(max-height:480px){#prompt{font-size:14px;gap:6px;padding:4px 7px}#prompt .key{min-width:22px;width:22px;height:20px}}
 </style></head>
 <body>
 <canvas id="world" aria-label="Лунная поверхность. Щёлкните по земле для ходьбы или по предмету для взаимодействия."></canvas>
@@ -113,10 +119,10 @@ input{background:#0d1731;border:2px solid #495c90;border-radius:4px;padding:7px;
 <button class="plate smallBtn" id="sound" data-act="sound" title="Звук"></button><button class="plate smallBtn" data-act="pause" title="Пауза и помощь (Esc)" aria-label="Пауза и помощь"><i data-icon="pause" data-size="24"></i></button></div></div>
 <div id="bottom" class="flex space">
 <div class="plate stats" id="stats"></div>
-<div id="hint"><span><kbd class="key">A</kbd><kbd class="key">D</kbd> Ходьба</span><span><kbd class="key">Пробел</kbd> Прыжок</span><span><kbd class="key">E</kbd> Действие</span></div>
+<div id="hint"><span><kbd class="key">A</kbd><kbd class="key">D</kbd> Ходьба</span><span><kbd class="key">Пробел</kbd> Прыжок</span><span><kbd class="key"><span class="actionLetter">E</span></kbd> Действие</span></div>
 <div id="belt" class="group"></div>
 </div>
-<div id="touch"><div class="group"><button class="plate pad" data-key="KeyA" aria-label="Влево">◀</button><button class="plate pad" data-key="KeyD" aria-label="Вправо">▶</button></div><div class="group"><button class="plate pad" data-act="interact" aria-label="Действие">E</button><button class="plate pad" data-act="jump" aria-label="Прыжок"><i data-icon="jump" data-size="30"></i></button></div></div>
+<div id="touch"><div class="group"><button class="plate pad" data-key="KeyA" aria-label="Влево">◀</button><button class="plate pad" data-key="KeyD" aria-label="Вправо">▶</button></div><div class="group"><button class="plate pad" data-act="interact" aria-label="Действие E"><span class="actionLetter">E</span></button><button class="plate pad" data-act="jump" aria-label="Прыжок"><i data-icon="jump" data-size="30"></i></button></div></div>
 </div>
 <div id="promptWrap" hidden><button class="flex" id="prompt" data-act="interact"></button></div>
 <div id="travel" hidden><div class="plate col"><span id="routeText"></span><div id="track"><div id="routeBar"></div></div><span class="mint" id="flightPhase">Взлёт</span><button class="btn" data-act="land">Пропустить</button></div></div><div id="toast" hidden role="status"></div>
@@ -479,11 +485,13 @@ function getInteraction(){
 function prompt(){
  let el=$('#promptWrap');interaction=getInteraction();
  if(!interaction||menu||flight||py>6||target||moving){el.hidden=true;return}
- let x=(W/2+interaction.x-cam)/W*innerWidth,y=(Y-interaction.h)/H*innerHeight;
+ let x=(W/2+interaction.x-cam)/W*innerWidth,y=(Y-max(44,interaction.h))/H*innerHeight;
  if(x<10||x>innerWidth-10){el.hidden=true;return}
- if(lastPrompt!==interaction.label){$('#prompt').innerHTML='<kbd class="key">E</kbd>'+interaction.label;lastPrompt=interaction.label}
+ if(lastPrompt!==interaction.label){$('#prompt').innerHTML='<kbd class="key"><span class="actionLetter">E</span></kbd>'+interaction.label;lastPrompt=interaction.label}
  el.hidden=false;
- el.style.left=clamp(x,el.offsetWidth/2+6,innerWidth-el.offsetWidth/2-6)+'px';el.style.top=clamp(y,innerHeight<500?95:innerWidth>660?120:90,innerHeight-87)+'px'
+ let width=el.offsetWidth,height=el.offsetHeight;
+ el.style.left=round(clamp(x-width/2,6,innerWidth-width-6))+'px';
+ el.style.top=round(clamp(y-height,innerHeight<500?53:innerWidth>660?88:96,innerHeight-height-87))+'px'
 }
 function burst(x,y,col,count=11){for(let j=0;j<count;j++)dust.push({x,y,vx:(Math.random()-.5)*65,vy:Math.random()*45+6,col,life:.21+Math.random()*.45})}
 function enter(i){
