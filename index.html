@@ -347,9 +347,9 @@ function ufo(x,y,sc=1,hostile=false){
  C(-10,8,21,5,ink,2);R(-7,9,15,2,neon);glow(0,11,16,neon+'88');
  },sc,sc)
 }
-function pet(x,y,id,k=1){
+function pet(x,y,id,k=1,step=0){
  at(x,y,()=>{let color=['#ef9e4f','#b36c3f','#e1d2e2'][id],patch=['#d58339','#80391e','#ff97b4'][id];
- L(-5,-4,-10,-7,navy,3);L(-5,-4,-10,-7,cloud,2);C(-7,-8,13,8,ink,2);C(-6,-7,11,6,'#dde5ff');R(-5,-2,3,3,navy);R(2,-2,3,3,navy);R(-4,-7,9,2,accents[id]);R(-7,-6,2,3,'#77abe6');
+ L(-5,-4,-10,-7,navy,3);L(-5,-4,-10,-7,cloud,2);C(-7,-8,13,8,ink,2);C(-6,-7,11,6,'#dde5ff');let paw=round(1.6*sin(step));for(let side of [-1,1]){let dx=side*4+side*paw-1;R(dx,-2-max(0,side*paw),3,3,navy);R(dx,-2-max(0,side*paw),3,1,cloud)}R(-4,-7,9,2,accents[id]);R(-7,-6,2,3,'#77abe6');
  let r=id===2?10:9;
  O(0,-13,r,r,ink);O(0,-13,r-1,r-1,'#dcfaff');O(0,-13,r-2,r-2,'#385981');
  for(let i of [-1,1]){if(id===2){C(i*3-1,-21,3,7,color,1);R(i*3,-20,1,4,patch)}else if(id===0)P([[i*5,-19],[i*6,-13],[0,-14]],color);else C(i*5-1,-17,3,8,patch,1)}
@@ -557,7 +557,7 @@ function update(dt){
  if(game.mode&&game.energy<=2)speed*=.7;
  if(dir)facing=dir;
  let limit=inShip()?161:1600,old=px;
- px=clamp(px+dir*speed*dt,-limit,limit);moving=px!==old;
+ px=clamp(px+dir*speed*dt,-limit,limit);moving=px!==old;if(moving&&!inShip())game.heading=Math.sign(px-old);
  if(!inShip()&&abs(px)===limit&&moving)toast('Край сектора. К ракетам можно вернуться через мастерскую');
  if(py>0||vy>0){vy-=dt*(inShip()?195:worlds[here()][2]);py+=vy*dt;if(py<=0){py=vy=0;burst(px,1,'#d8d7ef',5)}}
  if(moving){walk+=dt*12;if(!py&&!inShip()&&Math.random()<dt*6)burst(px-facing*4,1,'#dddff6',1)}else walk=0;
@@ -727,7 +727,12 @@ const worlds=[
 let flight=null,followers=[],shipIndex=0;
 function here(){return game?.at||0}
 function crew(){return game.ships[inShip()?game.inside:game.ship]||game.ships[0]}
-function crewPositions(){followers=crew().pets.map((id,i)=>({id,x:px-24*(i+1),y:0,dir:1}))}
+function petGap(i){return 27+i*23}
+function crewPositions(){
+ game.heading=game.heading===-1?-1:1;
+ if(!inShip())facing=game.heading;
+ followers=crew().pets.map((id,i)=>({id,x:px-game.heading*petGap(i),lag:0,y:0,dir:game.heading,step:0}))
+}
 function restoreTrip(){
  if(!game.seen&&!game.ships[0].pets.length)game.ships[0].pets.push(0);
  for(let f of game.ships)f.at??=0;
@@ -737,13 +742,15 @@ function restoreTrip(){
 function movePets(dt){
  if(inShip())return;
  followers.forEach((g,i)=>{
- let dx=px-(i+1)*24-facing*2-g.x;
- g.x+=clamp(dx*min(1,dt*7),-dt*105,dt*105);
- g.dir=abs(dx)>2?Math.sign(dx):Math.sign(px-g.x)||1;
- g.y+=((py*.71)+abs(sin(t*9+i))*(moving?3:.55)-g.y)*min(1,dt*9)
+ // Mirror the formation on the first frame of a turn. A sword swing only changes the hero's facing.
+ g.dir=game.heading;
+ g.lag+=((moving?4+i:0)-g.lag)*(1-Math.exp(-dt*8));
+ g.x=px-g.dir*(petGap(i)+g.lag);
+ g.step=moving&&!py?t*14-i*1.35:0;
+ g.y+=((py*.71)+abs(sin(g.step))*1.4-g.y)*min(1,dt*10)
  })
 }
-function outsidePets(cx){for(let g of followers){O(cx+g.x,Y+1,8,1,'#17162970');pet(cx+g.x,Y-g.y,g.id,g.dir)}}
+function outsidePets(cx){for(let g of followers){O(cx+g.x,Y+1,8,1,'#17162970');pet(cx+g.x,Y-g.y,g.id,g.dir,g.step)}}
 function indoors(x,y,s,dir,step,jump){
  let a=accents[s.suit],hair=hairs[s.hair],skin=skins[s.skin],k=round(sin(step)*2);
  at(x,y,()=>{
